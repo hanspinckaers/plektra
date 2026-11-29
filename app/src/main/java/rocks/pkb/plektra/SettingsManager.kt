@@ -331,6 +331,7 @@ object SettingsManager {
     const val TYPING_SOUND_MODE_CLICK = "click"
     const val TYPING_SOUND_MODE_TYPEWRITER = "typewriter"
     const val TYPING_SOUND_MODE_CUSTOM = "custom"
+    const val TYPING_SOUND_MODE_SYSTEM = "system"
     const val TYPING_SOUND_OUTPUT_MEDIA = "media"
     const val TYPING_SOUND_OUTPUT_SYSTEM = "system"
     const val TYPING_SOUND_OUTPUT_NOTIFICATION = "notification"
@@ -1892,7 +1893,8 @@ object SettingsManager {
         return when (mode) {
             TYPING_SOUND_MODE_CLICK,
             TYPING_SOUND_MODE_TYPEWRITER,
-            TYPING_SOUND_MODE_CUSTOM -> mode
+            TYPING_SOUND_MODE_CUSTOM,
+            TYPING_SOUND_MODE_SYSTEM -> mode
             else -> TYPING_SOUND_MODE_OFF
         }
     }
@@ -1901,7 +1903,8 @@ object SettingsManager {
         val normalized = when (mode) {
             TYPING_SOUND_MODE_CLICK,
             TYPING_SOUND_MODE_TYPEWRITER,
-            TYPING_SOUND_MODE_CUSTOM -> mode
+            TYPING_SOUND_MODE_CUSTOM,
+            TYPING_SOUND_MODE_SYSTEM -> mode
             else -> TYPING_SOUND_MODE_OFF
         }
         getPreferences(context).edit()

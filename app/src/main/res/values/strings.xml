@@ -390,6 +390,7 @@
     <string name="typing_sound_title">Typing Sounds</string>
     <string name="typing_sound_off">Off</string>
     <string name="typing_sound_click">Keyboard click</string>
+    <string name="typing_sound_system">Android click</string>
     <string name="typing_sound_typewriter">Typewriter</string>
     <string name="typing_sound_custom">Custom sound pack…</string>
     <string name="typing_sound_output_title">Typing Sound Output</string>

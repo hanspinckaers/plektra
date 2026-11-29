@@ -2,6 +2,7 @@ package rocks.pkb.plektra.inputmethod
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.SoundPool
 import rocks.pkb.plektra.SettingsManager
 import kotlin.random.Random
@@ -23,7 +24,9 @@ class TypingSoundPlayer(private val context: Context) {
         release()
 
         activeMode = SettingsManager.getTypingSoundMode(context)
-        if (activeMode == SettingsManager.TYPING_SOUND_MODE_OFF) {
+        if (activeMode == SettingsManager.TYPING_SOUND_MODE_OFF ||
+            activeMode == SettingsManager.TYPING_SOUND_MODE_SYSTEM
+        ) {
             return
         }
 
@@ -59,7 +62,6 @@ class TypingSoundPlayer(private val context: Context) {
     }
 
     fun play(keyCode: Int) {
-        val pool = soundPool ?: return
         val group = KeyFeedbackGroup.forKeyCode(keyCode)
         if (!SettingsManager.isKeyGroupSoundEnabled(context, group)) {
             return
@@ -68,6 +70,11 @@ class TypingSoundPlayer(private val context: Context) {
         if (masterVolume <= 0f) {
             return
         }
+        if (activeMode == SettingsManager.TYPING_SOUND_MODE_SYSTEM) {
+            playSystemClick(group, masterVolume)
+            return
+        }
+        val pool = soundPool ?: return
         val candidateIds = if (activeMode == SettingsManager.TYPING_SOUND_MODE_CUSTOM) {
             customSoundsForGroup(group)
         } else {
@@ -82,6 +89,15 @@ class TypingSoundPlayer(private val context: Context) {
         val volume = Random.nextDouble(0.82, 1.0).toFloat() * masterVolume
         val rate = Random.nextDouble(0.965, 1.035).toFloat()
         pool.play(soundId, volume, volume, 1, 0, rate)
+    }
+
+    /**
+     * Android's own keyboard click. The volume overload plays even when the system
+     * "touch sounds" setting is off, which is what a keyboard sound choice should do.
+     */
+    private fun playSystemClick(group: KeyFeedbackGroup, volume: Float) {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        audioManager.playSoundEffect(systemSoundEffect(group), volume)
     }
 
     fun release() {
@@ -128,4 +144,12 @@ class TypingSoundPlayer(private val context: Context) {
             .orEmpty()
             .ifEmpty { customSoundIdsByGroup[KeyFeedbackGroup.Normal].orEmpty() }
     }
+}
+
+internal fun systemSoundEffect(group: KeyFeedbackGroup): Int = when (group) {
+    KeyFeedbackGroup.Space -> AudioManager.FX_KEYPRESS_SPACEBAR
+    KeyFeedbackGroup.Backspace -> AudioManager.FX_KEYPRESS_DELETE
+    KeyFeedbackGroup.Enter -> AudioManager.FX_KEYPRESS_RETURN
+    KeyFeedbackGroup.Normal,
+    KeyFeedbackGroup.Modifier -> AudioManager.FX_KEYPRESS_STANDARD
 }

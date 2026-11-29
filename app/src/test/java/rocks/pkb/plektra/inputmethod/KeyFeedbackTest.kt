@@ -1,6 +1,7 @@
 package rocks.pkb.plektra.inputmethod
 
 import android.content.Context
+import android.media.AudioManager
 import android.os.VibrationEffect
 import android.view.KeyEvent
 import org.junit.Assert.assertEquals
@@ -83,5 +84,15 @@ class KeyFeedbackTest {
         assertEquals(128, NotificationHelper.hapticAmplitude(50))
         assertEquals(26, NotificationHelper.hapticAmplitude(10))
         assertEquals(3, NotificationHelper.hapticAmplitude(1))
+    }
+
+    @Test
+    fun androidClickModeIsKeptAndMapsKeyTypes() {
+        SettingsManager.setTypingSoundMode(context, SettingsManager.TYPING_SOUND_MODE_SYSTEM)
+        assertEquals(SettingsManager.TYPING_SOUND_MODE_SYSTEM, SettingsManager.getTypingSoundMode(context))
+        assertEquals(AudioManager.FX_KEYPRESS_STANDARD, systemSoundEffect(KeyFeedbackGroup.Normal))
+        assertEquals(AudioManager.FX_KEYPRESS_SPACEBAR, systemSoundEffect(KeyFeedbackGroup.Space))
+        assertEquals(AudioManager.FX_KEYPRESS_DELETE, systemSoundEffect(KeyFeedbackGroup.Backspace))
+        assertEquals(AudioManager.FX_KEYPRESS_RETURN, systemSoundEffect(KeyFeedbackGroup.Enter))
     }
 }

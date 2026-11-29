@@ -135,7 +135,8 @@ object NotificationHelper {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
             ) {
                 val vibrator = vibrator(context) ?: return
-                vibrateEffect(vibrator, VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK), hardwareKey = true)
+                // EFFECT_CLICK is what Android plays for HapticFeedbackConstants.KEYBOARD_TAP.
+                vibrateEffect(vibrator, VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK), hardwareKey = true)
             } else {
                 triggerFixedDurationHapticFeedback(
                     context,

@@ -147,6 +147,15 @@ fun TypingSoundSettingsRow() {
                 }
             )
             TypingSoundDropdownItem(
+                text = stringResource(R.string.typing_sound_system),
+                selected = typingSoundMode == SettingsManager.TYPING_SOUND_MODE_SYSTEM,
+                onClick = {
+                    typingSoundMode = SettingsManager.TYPING_SOUND_MODE_SYSTEM
+                    SettingsManager.setTypingSoundMode(context, typingSoundMode)
+                    showTypingSoundMenu = false
+                }
+            )
+            TypingSoundDropdownItem(
                 text = stringResource(R.string.typing_sound_click),
                 selected = typingSoundMode == SettingsManager.TYPING_SOUND_MODE_CLICK,
                 onClick = {
@@ -447,6 +456,7 @@ private fun TypingSoundDropdownItem(
 @Composable
 private fun typingSoundModeLabel(mode: String, customName: String?): String {
     return when (mode) {
+        SettingsManager.TYPING_SOUND_MODE_SYSTEM -> stringResource(R.string.typing_sound_system)
         SettingsManager.TYPING_SOUND_MODE_CLICK -> stringResource(R.string.typing_sound_click)
         SettingsManager.TYPING_SOUND_MODE_TYPEWRITER -> stringResource(R.string.typing_sound_typewriter)
         SettingsManager.TYPING_SOUND_MODE_CUSTOM -> customName ?: stringResource(R.string.typing_sound_custom)
