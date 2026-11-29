@@ -336,7 +336,12 @@ fun TypingSoundSettingsRow() {
                         }
                         tapHapticDurationMs = rounded.toFloat()
                         SettingsManager.setTapHapticDurationMs(context, rounded)
-                        NotificationHelper.triggerFixedDurationHapticFeedback(context, rounded)
+                        NotificationHelper.triggerFixedDurationHapticFeedback(
+                            context,
+                            rounded,
+                            SettingsManager.getHapticStrengthPercent(context),
+                            hardwareKey = hardwareKeyHapticsEnabled
+                        )
                     },
                     valueRange = SettingsManager.getMinTapHapticDurationMs().toFloat()..
                         SettingsManager.getMaxTapHapticDurationMs().toFloat(),
@@ -364,7 +369,8 @@ fun TypingSoundSettingsRow() {
                     NotificationHelper.triggerFixedDurationHapticFeedback(
                         context,
                         SettingsManager.getTapHapticDurationMs(context),
-                        rounded
+                        rounded,
+                        hardwareKey = hardwareKeyHapticsEnabled
                     )
                 }
             }

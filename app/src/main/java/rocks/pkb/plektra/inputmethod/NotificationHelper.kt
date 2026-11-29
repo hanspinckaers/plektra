@@ -14,6 +14,7 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.DeadSystemException
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -93,7 +94,12 @@ object NotificationHelper {
      * Vibrates for [durationMs] at [strengthPercent] of full amplitude. 100 percent, or a
      * vibrator without amplitude control, uses the device's default amplitude.
      */
-    fun triggerFixedDurationHapticFeedback(context: Context, durationMs: Long, strengthPercent: Int) {
+    fun triggerFixedDurationHapticFeedback(
+        context: Context,
+        durationMs: Long,
+        strengthPercent: Int,
+        hardwareKey: Boolean = false
+    ) {
         try {
             val vibrator = vibrator(context) ?: return
 
@@ -104,7 +110,7 @@ object NotificationHelper {
                     VibrationEffect.DEFAULT_AMPLITUDE
                 }
                 val effect = VibrationEffect.createOneShot(durationMs, amplitude)
-                vibrator.vibrate(effect)
+                vibrateEffect(vibrator, effect, hardwareKey)
             } else {
                 @Suppress("DEPRECATION")
                 vibrator.vibrate(durationMs)
@@ -128,14 +134,36 @@ object NotificationHelper {
             if (SettingsManager.getTapHapticUseSystem(context) &&
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
             ) {
-                vibrator(context)?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
+                val vibrator = vibrator(context) ?: return
+                vibrateEffect(vibrator, VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK), hardwareKey = true)
             } else {
-                triggerFixedDurationHapticFeedback(context, SettingsManager.getTapHapticDurationMs(context))
+                triggerFixedDurationHapticFeedback(
+                    context,
+                    SettingsManager.getTapHapticDurationMs(context),
+                    SettingsManager.getHapticStrengthPercent(context),
+                    hardwareKey = true
+                )
             }
         } catch (e: DeadSystemException) {
             android.util.Log.w("NotificationHelper", "Haptic skipped: system is dead", e)
         } catch (e: Exception) {
             android.util.Log.w("NotificationHelper", "Unable to trigger haptic feedback", e)
+        }
+    }
+
+    /**
+     * Physical key buzzes use the hardware feedback usage (Android 13+). Android otherwise
+     * files app vibrations under touch, and many people switch touch haptics off to keep
+     * the screen quiet, which silently drops every physical key vibration too.
+     */
+    private fun vibrateEffect(vibrator: Vibrator, effect: VibrationEffect, hardwareKey: Boolean) {
+        if (hardwareKey && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator.vibrate(
+                effect,
+                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK)
+            )
+        } else {
+            vibrator.vibrate(effect)
         }
     }
 
