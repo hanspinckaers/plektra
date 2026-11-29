@@ -17,6 +17,7 @@ import rocks.pkb.plektra.core.Punctuation
 import rocks.pkb.plektra.data.layout.BundledLayoutAssets
 import rocks.pkb.plektra.data.layout.LayoutFileStore
 import rocks.pkb.plektra.inputmethod.DeviceSpecific
+import rocks.pkb.plektra.inputmethod.KeyFeedbackGroup
 import rocks.pkb.plektra.inputmethod.subtype.AdditionalSubtypeUtils
 import rocks.pkb.plektra.inputmethod.subtype.AdditionalSubtypeUtils.localeString
 import rocks.pkb.plektra.inputmethod.ui.KeyboardThemeColors
@@ -49,6 +50,11 @@ object SettingsManager {
     const val KEY_TYPING_SOUND_UPDATED_AT = "typing_sound_updated_at"
     private const val KEY_TAP_HAPTIC_USE_SYSTEM = "tap_haptic_use_system"
     private const val KEY_TAP_HAPTIC_DURATION_MS = "tap_haptic_duration_ms"
+    private const val KEY_HAPTIC_STRENGTH_PERCENT = "haptic_strength_percent"
+    private const val KEY_HARDWARE_KEY_HAPTICS_ENABLED = "hardware_key_haptics_enabled"
+    private const val KEY_TYPING_SOUND_VOLUME_PERCENT = "typing_sound_volume_percent"
+    private const val GROUP_SOUND_PREF_PREFIX = "key_sound_enabled_"
+    private const val GROUP_HAPTIC_PREF_PREFIX = "key_haptic_enabled_"
     private const val KEY_AUTO_CAPITALIZE_FIRST_LETTER = "auto_capitalize_first_letter"
     private const val KEY_AUTO_CAPITALIZE_RESPECT_MANUAL_SHIFT_OFF =
         "auto_capitalize_respect_manual_shift_off"
@@ -334,6 +340,14 @@ object SettingsManager {
     private const val DEFAULT_TAP_HAPTIC_DURATION_MS = 25L
     private const val MIN_TAP_HAPTIC_DURATION_MS = 5L
     private const val MAX_TAP_HAPTIC_DURATION_MS = 80L
+    /** 100 percent keeps the device's default amplitude, so existing users feel no change. */
+    private const val DEFAULT_HAPTIC_STRENGTH_PERCENT = 100
+    private const val MIN_HAPTIC_STRENGTH_PERCENT = 10
+    private const val MAX_HAPTIC_STRENGTH_PERCENT = 100
+    private const val DEFAULT_HARDWARE_KEY_HAPTICS_ENABLED = false
+    private const val DEFAULT_TYPING_SOUND_VOLUME_PERCENT = 100
+    private const val MIN_TYPING_SOUND_VOLUME_PERCENT = 0
+    private const val MAX_TYPING_SOUND_VOLUME_PERCENT = 100
     internal const val TYPING_SOUND_CUSTOM_DIR = "typing_sounds"
     internal const val TYPING_SOUND_CUSTOM_PACK_DIR = "custom_pack"
     internal const val TYPING_SOUND_MAX_FILE_BYTES = 2L * 1024L * 1024L
@@ -1941,6 +1955,75 @@ object SettingsManager {
     fun getMinTapHapticDurationMs(): Long = MIN_TAP_HAPTIC_DURATION_MS
 
     fun getMaxTapHapticDurationMs(): Long = MAX_TAP_HAPTIC_DURATION_MS
+
+    /** Vibration strength as a percentage of the vibrator's full amplitude. */
+    fun getHapticStrengthPercent(context: Context): Int =
+        getPreferences(context)
+            .getInt(KEY_HAPTIC_STRENGTH_PERCENT, DEFAULT_HAPTIC_STRENGTH_PERCENT)
+            .coerceIn(MIN_HAPTIC_STRENGTH_PERCENT, MAX_HAPTIC_STRENGTH_PERCENT)
+
+    fun setHapticStrengthPercent(context: Context, percent: Int) {
+        getPreferences(context).edit()
+            .putInt(
+                KEY_HAPTIC_STRENGTH_PERCENT,
+                percent.coerceIn(MIN_HAPTIC_STRENGTH_PERCENT, MAX_HAPTIC_STRENGTH_PERCENT)
+            )
+            .apply()
+    }
+
+    fun getMinHapticStrengthPercent(): Int = MIN_HAPTIC_STRENGTH_PERCENT
+
+    fun getMaxHapticStrengthPercent(): Int = MAX_HAPTIC_STRENGTH_PERCENT
+
+    /** Whether physical key presses vibrate, separate from software keyboard taps. */
+    fun isHardwareKeyHapticsEnabled(context: Context): Boolean =
+        getPreferences(context).getBoolean(KEY_HARDWARE_KEY_HAPTICS_ENABLED, DEFAULT_HARDWARE_KEY_HAPTICS_ENABLED)
+
+    fun setHardwareKeyHapticsEnabled(context: Context, enabled: Boolean) {
+        getPreferences(context).edit()
+            .putBoolean(KEY_HARDWARE_KEY_HAPTICS_ENABLED, enabled)
+            .apply()
+    }
+
+    fun getTypingSoundVolumePercent(context: Context): Int =
+        getPreferences(context)
+            .getInt(KEY_TYPING_SOUND_VOLUME_PERCENT, DEFAULT_TYPING_SOUND_VOLUME_PERCENT)
+            .coerceIn(MIN_TYPING_SOUND_VOLUME_PERCENT, MAX_TYPING_SOUND_VOLUME_PERCENT)
+
+    fun setTypingSoundVolumePercent(context: Context, percent: Int) {
+        getPreferences(context).edit()
+            .putInt(
+                KEY_TYPING_SOUND_VOLUME_PERCENT,
+                percent.coerceIn(MIN_TYPING_SOUND_VOLUME_PERCENT, MAX_TYPING_SOUND_VOLUME_PERCENT)
+            )
+            .apply()
+    }
+
+    fun keyGroupSoundPreferenceKey(group: KeyFeedbackGroup): String =
+        GROUP_SOUND_PREF_PREFIX + group.resourceName
+
+    fun keyGroupHapticPreferenceKey(group: KeyFeedbackGroup): String =
+        GROUP_HAPTIC_PREF_PREFIX + group.resourceName
+
+    /** Per key type: whether a typing sound plays. Every type is on by default. */
+    fun isKeyGroupSoundEnabled(context: Context, group: KeyFeedbackGroup): Boolean =
+        getPreferences(context).getBoolean(keyGroupSoundPreferenceKey(group), true)
+
+    fun setKeyGroupSoundEnabled(context: Context, group: KeyFeedbackGroup, enabled: Boolean) {
+        getPreferences(context).edit()
+            .putBoolean(keyGroupSoundPreferenceKey(group), enabled)
+            .apply()
+    }
+
+    /** Per key type: whether the key vibrates. Every type is on by default. */
+    fun isKeyGroupHapticEnabled(context: Context, group: KeyFeedbackGroup): Boolean =
+        getPreferences(context).getBoolean(keyGroupHapticPreferenceKey(group), true)
+
+    fun setKeyGroupHapticEnabled(context: Context, group: KeyFeedbackGroup, enabled: Boolean) {
+        getPreferences(context).edit()
+            .putBoolean(keyGroupHapticPreferenceKey(group), enabled)
+            .apply()
+    }
 
     fun getTypingSoundCustomDisplayName(context: Context): String? {
         return getPreferences(context)

@@ -3,7 +3,6 @@ package rocks.pkb.plektra.inputmethod
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
-import android.view.KeyEvent
 import rocks.pkb.plektra.SettingsManager
 import kotlin.random.Random
 
@@ -15,8 +14,8 @@ class TypingSoundPlayer(private val context: Context) {
     }
 
     private var soundPool: SoundPool? = null
-    private var soundIdsByGroup: Map<KeySoundGroup, List<Int>> = emptyMap()
-    private var customSoundIdsByGroup: Map<KeySoundGroup, List<Int>> = emptyMap()
+    private var soundIdsByGroup: Map<KeyFeedbackGroup, List<Int>> = emptyMap()
+    private var customSoundIdsByGroup: Map<KeyFeedbackGroup, List<Int>> = emptyMap()
     private var loadedSoundIds: Set<Int> = emptySet()
     private var activeMode: String = SettingsManager.TYPING_SOUND_MODE_OFF
 
@@ -61,10 +60,18 @@ class TypingSoundPlayer(private val context: Context) {
 
     fun play(keyCode: Int) {
         val pool = soundPool ?: return
+        val group = KeyFeedbackGroup.forKeyCode(keyCode)
+        if (!SettingsManager.isKeyGroupSoundEnabled(context, group)) {
+            return
+        }
+        val masterVolume = SettingsManager.getTypingSoundVolumePercent(context) / 100f
+        if (masterVolume <= 0f) {
+            return
+        }
         val candidateIds = if (activeMode == SettingsManager.TYPING_SOUND_MODE_CUSTOM) {
-            customSoundsForGroup(groupForKeyCode(keyCode))
+            customSoundsForGroup(group)
         } else {
-            soundIdsByGroup[groupForKeyCode(keyCode)].orEmpty()
+            soundIdsByGroup[group].orEmpty()
         }
         val availableIds = candidateIds.filter { it in loadedSoundIds }
         if (availableIds.isEmpty()) {
@@ -72,7 +79,7 @@ class TypingSoundPlayer(private val context: Context) {
         }
 
         val soundId = availableIds.random(Random.Default)
-        val volume = Random.nextDouble(0.82, 1.0).toFloat()
+        val volume = Random.nextDouble(0.82, 1.0).toFloat() * masterVolume
         val rate = Random.nextDouble(0.965, 1.035).toFloat()
         pool.play(soundId, volume, volume, 1, 0, rate)
     }
@@ -93,9 +100,9 @@ class TypingSoundPlayer(private val context: Context) {
         }
     }
 
-    private fun loadBuiltInPools(pool: SoundPool, prefix: String): Map<KeySoundGroup, List<Int>> {
-        return KeySoundGroup.values().associateWith { group ->
-            val count = if (group == KeySoundGroup.Normal) NORMAL_POOL_SIZE else SPECIAL_POOL_SIZE
+    private fun loadBuiltInPools(pool: SoundPool, prefix: String): Map<KeyFeedbackGroup, List<Int>> {
+        return KeyFeedbackGroup.values().associateWith { group ->
+            val count = if (group == KeyFeedbackGroup.Normal) NORMAL_POOL_SIZE else SPECIAL_POOL_SIZE
             (1..count).mapNotNull { index ->
                 val resourceId = context.resources.getIdentifier(
                     "${prefix}_${group.resourceName}_$index",
@@ -107,42 +114,18 @@ class TypingSoundPlayer(private val context: Context) {
         }
     }
 
-    private fun loadCustomPools(pool: SoundPool): Map<KeySoundGroup, List<Int>> {
+    private fun loadCustomPools(pool: SoundPool): Map<KeyFeedbackGroup, List<Int>> {
         val filesByGroup = SettingsManager.getTypingSoundCustomGroupFiles(context)
-        return KeySoundGroup.values().associateWith { group ->
+        return KeyFeedbackGroup.values().associateWith { group ->
             filesByGroup[group.resourceName].orEmpty().map { file ->
                 pool.load(file.absolutePath, 1)
             }
         }
     }
 
-    private fun customSoundsForGroup(group: KeySoundGroup): List<Int> {
+    private fun customSoundsForGroup(group: KeyFeedbackGroup): List<Int> {
         return customSoundIdsByGroup[group]
             .orEmpty()
-            .ifEmpty { customSoundIdsByGroup[KeySoundGroup.Normal].orEmpty() }
-    }
-
-    private fun groupForKeyCode(keyCode: Int): KeySoundGroup {
-        return when (keyCode) {
-            KeyEvent.KEYCODE_SPACE -> KeySoundGroup.Space
-            KeyEvent.KEYCODE_DEL -> KeySoundGroup.Backspace
-            KeyEvent.KEYCODE_ENTER -> KeySoundGroup.Enter
-            KeyEvent.KEYCODE_SHIFT_LEFT,
-            KeyEvent.KEYCODE_SHIFT_RIGHT,
-            KeyEvent.KEYCODE_CTRL_LEFT,
-            KeyEvent.KEYCODE_CTRL_RIGHT,
-            KeyEvent.KEYCODE_ALT_LEFT,
-            KeyEvent.KEYCODE_ALT_RIGHT,
-            KeyEvent.KEYCODE_SYM -> KeySoundGroup.Modifier
-            else -> KeySoundGroup.Normal
-        }
-    }
-
-    private enum class KeySoundGroup(val resourceName: String) {
-        Normal("normal"),
-        Space("space"),
-        Backspace("backspace"),
-        Enter("enter"),
-        Modifier("modifier")
+            .ifEmpty { customSoundIdsByGroup[KeyFeedbackGroup.Normal].orEmpty() }
     }
 }

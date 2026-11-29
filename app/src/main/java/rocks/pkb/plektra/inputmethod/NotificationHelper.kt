@@ -82,21 +82,28 @@ object NotificationHelper {
     }
 
     fun triggerFixedDurationHapticFeedback(context: Context, durationMs: Long) {
-        try {
-            val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-                vm?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
+        triggerFixedDurationHapticFeedback(
+            context,
+            durationMs,
+            SettingsManager.getHapticStrengthPercent(context)
+        )
+    }
 
-            if (vibrator == null || !vibrator.hasVibrator()) {
-                return
-            }
+    /**
+     * Vibrates for [durationMs] at [strengthPercent] of full amplitude. 100 percent, or a
+     * vibrator without amplitude control, uses the device's default amplitude.
+     */
+    fun triggerFixedDurationHapticFeedback(context: Context, durationMs: Long, strengthPercent: Int) {
+        try {
+            val vibrator = vibrator(context) ?: return
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val effect = VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE)
+                val amplitude = if (vibrator.hasAmplitudeControl()) {
+                    hapticAmplitude(strengthPercent)
+                } else {
+                    VibrationEffect.DEFAULT_AMPLITUDE
+                }
+                val effect = VibrationEffect.createOneShot(durationMs, amplitude)
                 vibrator.vibrate(effect)
             } else {
                 @Suppress("DEPRECATION")
@@ -107,6 +114,46 @@ object NotificationHelper {
         } catch (e: Exception) {
             android.util.Log.w("NotificationHelper", "Unable to trigger haptic feedback", e)
         }
+    }
+
+    /**
+     * Vibration for a physical key press. Off unless the hardware key haptics setting is on,
+     * and silent for key types switched off in the per-key-type table. Follows the same
+     * system-or-custom choice as software taps; custom uses the duration and strength sliders.
+     */
+    fun triggerHardwareKeyHapticFeedback(context: Context, keyCode: Int) {
+        if (!SettingsManager.isHardwareKeyHapticsEnabled(context)) return
+        if (!SettingsManager.isKeyGroupHapticEnabled(context, KeyFeedbackGroup.forKeyCode(keyCode))) return
+        try {
+            if (SettingsManager.getTapHapticUseSystem(context) &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+            ) {
+                vibrator(context)?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
+            } else {
+                triggerFixedDurationHapticFeedback(context, SettingsManager.getTapHapticDurationMs(context))
+            }
+        } catch (e: DeadSystemException) {
+            android.util.Log.w("NotificationHelper", "Haptic skipped: system is dead", e)
+        } catch (e: Exception) {
+            android.util.Log.w("NotificationHelper", "Unable to trigger haptic feedback", e)
+        }
+    }
+
+    /** Maps a strength percentage to a vibrator amplitude (1..255); 100 keeps the default. */
+    internal fun hapticAmplitude(strengthPercent: Int): Int {
+        if (strengthPercent >= 100) return VibrationEffect.DEFAULT_AMPLITUDE
+        return Math.round(255f * strengthPercent.coerceAtLeast(1) / 100f).coerceIn(1, 255)
+    }
+
+    private fun vibrator(context: Context): Vibrator? {
+        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            vm?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        return vibrator?.takeIf { it.hasVibrator() }
     }
 
     fun triggerTapHapticFeedback(view: View) {

@@ -406,6 +406,21 @@
     <string name="tap_haptic_system_description">Use Android keyboard haptics for suggestions and variations on compatible devices.</string>
     <string name="tap_haptic_duration_title">Custom vibration: %1$d ms</string>
     <string name="tap_haptic_duration_description">Used when Android keyboard haptics are disabled.</string>
+    <string name="haptic_strength_title">Vibration strength: %1$d%%</string>
+    <string name="haptic_strength_description">How hard custom vibrations buzz, on devices that support it.</string>
+    <string name="hardware_key_haptics_title">Vibrate on physical keys</string>
+    <string name="hardware_key_haptics_description">Buzz on every hardware key press, using the vibration settings above.</string>
+    <string name="typing_sound_volume_title">Typing sound volume: %1$d%%</string>
+    <string name="typing_sound_volume_description">Relative to the chosen sound output volume.</string>
+    <string name="key_type_feedback_title">Sound and vibration per key type</string>
+    <string name="key_type_feedback_description">Choose which keys click and which keys buzz.</string>
+    <string name="key_type_feedback_sound">Sound</string>
+    <string name="key_type_feedback_vibrate">Vibrate</string>
+    <string name="key_type_normal">Letters and symbols</string>
+    <string name="key_type_space">Space</string>
+    <string name="key_type_backspace">Backspace and delete</string>
+    <string name="key_type_enter">Enter</string>
+    <string name="key_type_modifier">Modifiers (Shift, Alt, Ctrl, Sym)</string>
     
     <!-- Keyboard Layout Section -->
     <string name="keyboard_layout_title">Keyboard Layout</string>

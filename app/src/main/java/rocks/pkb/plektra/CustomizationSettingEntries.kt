@@ -389,6 +389,46 @@ internal fun customizationSettingEntries(): List<SettingEntry> = listOf(
         unavailableFallbackId = "sounds.system_haptics"
     ),
     SettingEntry(
+        id = "sounds.haptic_strength",
+        titleRes = R.string.setting_link_haptic_strength,
+        summaryRes = R.string.haptic_strength_description,
+        route = SettingRoute(
+            destination = SettingsDestination.Customization,
+            customizationDestination = "sounds"
+        ),
+        availabilityCheck = { !SettingsManager.getTapHapticUseSystem(it) },
+        unavailableFallbackId = "sounds.system_haptics"
+    ),
+    SettingEntry(
+        id = "sounds.hardware_haptics",
+        titleRes = R.string.hardware_key_haptics_title,
+        summaryRes = R.string.hardware_key_haptics_description,
+        route = SettingRoute(
+            destination = SettingsDestination.Customization,
+            customizationDestination = "sounds"
+        )
+    ),
+    SettingEntry(
+        id = "sounds.volume",
+        titleRes = R.string.setting_link_typing_sound_volume,
+        summaryRes = R.string.typing_sound_volume_description,
+        route = SettingRoute(
+            destination = SettingsDestination.Customization,
+            customizationDestination = "sounds"
+        ),
+        availabilityCheck = { SettingsManager.getTypingSoundMode(it) != SettingsManager.TYPING_SOUND_MODE_OFF },
+        unavailableFallbackId = "sounds.typing_mode"
+    ),
+    SettingEntry(
+        id = "sounds.key_types",
+        titleRes = R.string.key_type_feedback_title,
+        summaryRes = R.string.key_type_feedback_description,
+        route = SettingRoute(
+            destination = SettingsDestination.Customization,
+            customizationDestination = "sounds"
+        )
+    ),
+    SettingEntry(
         id = "variations.preset",
         titleRes = R.string.static_variation_preset_title,
         route = SettingRoute(

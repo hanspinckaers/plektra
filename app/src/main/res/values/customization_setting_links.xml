@@ -12,6 +12,8 @@
     <string name="setting_link_quick_launcher_source_devicecontrol">Device control</string>
     <string name="setting_link_quick_launcher_source_navactions">Navigation actions</string>
     <string name="setting_link_haptic_duration">Tap haptic duration</string>
+    <string name="setting_link_haptic_strength">Vibration strength</string>
+    <string name="setting_link_typing_sound_volume">Typing sound volume</string>
     <string name="setting_link_variation_mappings">Variation mappings</string>
     <string name="setting_link_max_icon_shrink">Maximum icon shrink</string>
     <string name="setting_link_status_extended_left">Extended status bar: left buttons</string>

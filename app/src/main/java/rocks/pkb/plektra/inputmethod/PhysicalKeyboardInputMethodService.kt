@@ -5245,6 +5245,9 @@ class PhysicalKeyboardInputMethodService : InputMethodService(), ClicksAccessibi
 
         if (shouldPlayTypingSound(hasEditableField, keyCode, event)) {
             typingSoundPlayer.play(keyCode)
+            if (isPhysicalKeyPress(event)) {
+                NotificationHelper.triggerHardwareKeyHapticFeedback(this, keyCode)
+            }
         }
 
         val emojiSearchCtrlActive = event?.isCtrlPressed == true ||
@@ -5941,6 +5944,16 @@ class PhysicalKeyboardInputMethodService : InputMethodService(), ClicksAccessibi
                 details = "key=${KeyEvent.keyCodeToString(keyCode_)} repeat=${event_?.repeatCount ?: -1} pkg=$currentPackageName"
             )
         }
+    }
+
+    /**
+     * True for a key pressed on a physical keyboard. Software keyboard keys already vibrate
+     * on touch; their synthetic key events must not vibrate a second time.
+     */
+    private fun isPhysicalKeyPress(event: KeyEvent?): Boolean {
+        if (event == null || dispatchingSoftwareKeyboardKey) return false
+        if (event.flags and KeyEvent.FLAG_SOFT_KEYBOARD != 0) return false
+        return event.deviceId != android.view.KeyCharacterMap.VIRTUAL_KEYBOARD
     }
 
     private fun shouldPlayTypingSound(hasEditableField: Boolean, keyCode: Int, event: KeyEvent?): Boolean {
